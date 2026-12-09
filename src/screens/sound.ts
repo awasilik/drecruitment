@@ -1,16 +1,56 @@
+import { isBatteryLow } from '../batteryService';
 import { icons } from '../icons';
 import {
   AppState,
   PROGRAMS,
   VOLUME_MAX,
   VOLUME_MIN,
+  getState,
   setCombinedVolume,
   setProgram,
   setSideVolume,
+  setVolumes,
   toggleMute,
   toggleSpeechFocus,
   toggleSplitVolume,
 } from '../state';
+
+const PROGRAM_VOLUMES_KEY = 'aurio.programVolumes';
+
+type ProgramVolumes = Record<string, { left: number; right: number }>;
+
+function loadProgramVolumes(): ProgramVolumes {
+  try {
+    return JSON.parse(localStorage.getItem(PROGRAM_VOLUMES_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+
+function rememberCurrentVolume(): void {
+  const { activeProgramId, volumeLeft, volumeRight } = getState();
+  const volumes = loadProgramVolumes();
+  volumes[activeProgramId] = { left: volumeLeft, right: volumeRight };
+  localStorage.setItem(PROGRAM_VOLUMES_KEY, JSON.stringify(volumes));
+}
+
+export function restoreProgramVolume(programId: string, emit = true): void {
+  const saved = loadProgramVolumes()[programId] ?? { left: 0, right: 0 };
+  setVolumes(saved.left, saved.right, emit);
+}
+
+function renderLowBatteryBanner(state: AppState): string {
+  const lowAids = state.hearingAids.filter((aid) => isBatteryLow(aid.side));
+  if (lowAids.length === 0) return '';
+  const names = lowAids.map((aid) => aid.label).join(' and ');
+  const subject = lowAids.length > 1 ? 'hearing aids need' : 'hearing aid needs';
+  return `
+    <div class="battery-warning" role="status">
+      <strong>Low battery</strong>
+      <span>${names} ${subject} charging soon</span>
+    </div>
+  `;
+}
 
 function formatDb(value: number): string {
   if (value > 0) return `+${value}`;
@@ -72,6 +112,8 @@ export function renderSoundScreen(state: AppState): HTMLElement {
         <span>Connected · L ${leftAid.battery}% · R ${rightAid.battery}%</span>
       </div>
     </header>
+
+    ${renderLowBatteryBanner(state)}
 
     <div class="section-block">
       <div class="section-label">Programs</div>
@@ -168,7 +210,9 @@ export function renderSoundScreen(state: AppState): HTMLElement {
   container.querySelectorAll<HTMLButtonElement>('[data-program]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.program;
-      if (id) setProgram(id);
+      if (!id || id === state.activeProgramId) return;
+      restoreProgramVolume(id, false);
+      setProgram(id);
     });
   });
 
@@ -190,6 +234,7 @@ export function renderSoundScreen(state: AppState): HTMLElement {
       const val = Number(input.value);
       if (target === 'both') setCombinedVolume(val, true);
       else if (target === 'L' || target === 'R') setSideVolume(target, val, true);
+      rememberCurrentVolume();
     });
   });
 
@@ -200,12 +245,16 @@ export function renderSoundScreen(state: AppState): HTMLElement {
       if (target === 'both') setCombinedVolume(state.volumeLeft + delta);
       else if (target === 'L') setSideVolume('L', state.volumeLeft + delta);
       else if (target === 'R') setSideVolume('R', state.volumeRight + delta);
+      rememberCurrentVolume();
     });
   });
 
   container
     .querySelector('[data-action="toggle-split"]')
-    ?.addEventListener('click', toggleSplitVolume);
+    ?.addEventListener('click', () => {
+      toggleSplitVolume();
+      if (!getState().splitVolume) rememberCurrentVolume();
+    });
 
   container
     .querySelector('[data-action="toggle-mute"]')

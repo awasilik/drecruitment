@@ -469,6 +469,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.aid-low-battery {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.battery-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
 .app-version {
   text-align: center;
   font-size: 12px;

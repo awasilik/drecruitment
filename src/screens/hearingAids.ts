@@ -1,3 +1,4 @@
+import { isBatteryLow } from '../batteryService';
 import { icons } from '../icons';
 import { AppState } from '../state';
 
@@ -39,6 +40,7 @@ export function renderHearingAidsScreen(state: AppState): HTMLElement {
               </div>
               <span class="battery-text">${aid.battery}%</span>
             </div>
+            ${isBatteryLow(aid.side) ? '<div class="aid-low-battery">Low battery</div>' : ''}
           </div>
         `
         )
