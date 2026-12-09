@@ -104,6 +104,18 @@ export function setSideVolume(side: 'L' | 'R', value: number, emit = true): void
   if (emit) notify();
 }
 
+export function setVolumes(left: number, right: number, emit = true): void {
+  if (state.splitVolume) {
+    state.volumeLeft = clampVolume(left);
+    state.volumeRight = clampVolume(right);
+  } else {
+    const avg = clampVolume((left + right) / 2);
+    state.volumeLeft = avg;
+    state.volumeRight = avg;
+  }
+  if (emit) notify();
+}
+
 export function toggleSplitVolume(): void {
   state.splitVolume = !state.splitVolume;
   if (!state.splitVolume) {

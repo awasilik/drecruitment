@@ -1,8 +1,9 @@
 import './styles.css';
+import { onBatteryChange, onReconnect, startBatteryPolling } from './batteryService';
 import { icons } from './icons';
 import { renderHearingAidsScreen } from './screens/hearingAids';
 import { renderMoreScreen } from './screens/more';
-import { renderSoundScreen } from './screens/sound';
+import { renderSoundScreen, restoreProgramVolume } from './screens/sound';
 import { AppState, TabId, getState, setTab, subscribe } from './state';
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
@@ -59,10 +60,15 @@ function renderApp(root: HTMLElement, state: AppState): void {
 }
 
 const appRoot = document.querySelector<HTMLElement>('#app');
+restoreProgramVolume(getState().activeProgramId, false);
 if (appRoot) {
   renderApp(appRoot, getState());
   subscribe((nextState) => renderApp(appRoot, nextState));
+  onBatteryChange(() => renderApp(appRoot, getState()));
 }
+
+onReconnect(() => restoreProgramVolume(getState().activeProgramId));
+startBatteryPolling();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
